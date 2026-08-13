@@ -1,0 +1,447 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  EDITOR
+  AUTHOR
+}
+
+enum FestivalStatus {
+  DRAFT
+  UPCOMING
+  LIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum PublishStatus {
+  DRAFT
+  IN_REVIEW
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FilmCategory {
+  FEATURE
+  DOCUMENTARY
+  SHORT
+  EXPERIMENTAL
+  ANIMATION
+}
+
+enum ScreeningStatus {
+  SCHEDULED
+  SOLD_OUT
+  CANCELLED
+  COMPLETED
+}
+
+enum EventType {
+  SCREENING
+  PANEL
+  WORKSHOP
+  MASTERCLASS
+  CEREMONY
+  DISCUSSION
+  NETWORKING
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum SponsorTier {
+  TITLE_PARTNER
+  PRESENTING_PARTNER
+  GOLD
+  SILVER
+  MEDIA_PARTNER
+  CULTURAL_PARTNER
+  OTHER
+}
+
+enum FormType {
+  CONTACT
+  VOLUNTEER
+  PRESS
+  PARTNERSHIP
+  NEWSLETTER
+}
+
+enum NavLocation {
+  HEADER
+  FOOTER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(EDITOR)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  articles     Article[]
+  media        Media[]
+  auditLogs    AuditLog[]
+}
+
+model FestivalEdition {
+  id          String          @id @default(cuid())
+  name        String
+  year        Int
+  slug        String          @unique
+  description String          @default("")
+  startDate   DateTime
+  endDate     DateTime
+  heroImage   String          @default("")
+  logo        String          @default("")
+  status      FestivalStatus  @default(DRAFT)
+  published   Boolean         @default(false)
+  featured    Boolean         @default(false)
+  seoTitle    String          @default("")
+  seoDescription String       @default("")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  films       Film[]
+  screenings  Screening[]
+  events      Event[]
+  articles    Article[]
+  people      Person[]
+  venues      Venue[]
+  sponsors    Sponsor[]
+  albums      GalleryAlbum[]
+}
+
+model Film {
+  id                String         @id @default(cuid())
+  title             String
+  originalTitle     String         @default("")
+  slug              String         @unique
+  shortDescription  String         @default("")
+  synopsis          String         @default("")
+  director          String         @default("")
+  year              Int?
+  runtime           Int?
+  country           String         @default("")
+  language          String         @default("")
+  subtitleLanguage  String         @default("")
+  genre             String         @default("")
+  category          FilmCategory   @default(FEATURE)
+  poster            String         @default("")
+  backdrop          String         @default("")
+  trailerUrl        String         @default("")
+  websiteUrl        String         @default("")
+  cast              String         @default("")
+  crew              String         @default("")
+  awards            String         @default("")
+  contentRating     String         @default("")
+  featured          Boolean        @default(false)
+  status            PublishStatus  @default(DRAFT)
+  publishedAt       DateTime?
+  scheduledAt       DateTime?
+  seoTitle          String         @default("")
+  seoDescription    String         @default("")
+  ogImage           String         @default("")
+  festivalEditionId String?
+  createdById       String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+  screenings        Screening[]
+  people            FilmPerson[]
+}
+
+model Screening {
+  id                String           @id @default(cuid())
+  filmId            String
+  venueId           String
+  festivalEditionId String?
+  date              DateTime
+  startTime         String
+  endTime           String           @default("")
+  screenNumber      String           @default("")
+  ticketUrl         String           @default("")
+  registrationUrl   String           @default("")
+  capacity          Int?
+  status            ScreeningStatus  @default(SCHEDULED)
+  notes             String           @default("")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  film              Film             @relation(fields: [filmId], references: [id], onDelete: Cascade)
+  venue             Venue            @relation(fields: [venueId], references: [id])
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+}
+
+model Event {
+  id                String         @id @default(cuid())
+  title             String
+  slug              String         @unique
+  eventType         EventType      @default(OTHER)
+  description       String         @default("")
+  shortDescription  String         @default("")
+  image             String         @default("")
+  startDate         DateTime
+  startTime         String
+  endDate           DateTime?
+  endTime           String         @default("")
+  venueId           String?
+  festivalEditionId String?
+  registrationUrl   String         @default("")
+  ticketUrl         String         @default("")
+  capacity          Int?
+  featured          Boolean        @default(false)
+  status            PublishStatus  @default(DRAFT)
+  eventStatus       EventStatus    @default(SCHEDULED)
+  publishedAt       DateTime?
+  scheduledAt       DateTime?
+  seoTitle          String         @default("")
+  seoDescription    String         @default("")
+  ogImage           String         @default("")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  venue             Venue?         @relation(fields: [venueId], references: [id])
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+  people            EventPerson[]
+}
+
+model Person {
+  id                String         @id @default(cuid())
+  name              String
+  slug              String         @unique
+  photo             String         @default("")
+  role              String         @default("")
+  shortBio          String         @default("")
+  fullBio           String         @default("")
+  country           String         @default("")
+  website           String         @default("")
+  instagram         String         @default("")
+  linkedin          String         @default("")
+  twitter           String         @default("")
+  featured          Boolean        @default(false)
+  status            PublishStatus  @default(DRAFT)
+  seoTitle          String         @default("")
+  seoDescription    String         @default("")
+  festivalEditionId String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+  events            EventPerson[]
+  films             FilmPerson[]
+}
+
+model EventPerson {
+  id       String @id @default(cuid())
+  eventId  String
+  personId String
+  credit   String @default("Speaker")
+  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, personId])
+}
+
+model FilmPerson {
+  id       String @id @default(cuid())
+  filmId   String
+  personId String
+  credit   String @default("Cast")
+  film     Film   @relation(fields: [filmId], references: [id], onDelete: Cascade)
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([filmId, personId])
+}
+
+model Venue {
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  description       String    @default("")
+  address           String    @default("")
+  city              String    @default("")
+  country           String    @default("")
+  latitude          String    @default("")
+  longitude         String    @default("")
+  mapUrl            String    @default("")
+  image             String    @default("")
+  capacity          Int?
+  contactEmail      String    @default("")
+  contactPhone      String    @default("")
+  festivalEditionId String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+  screenings        Screening[]
+  events            Event[]
+}
+
+model Article {
+  id                String           @id @default(cuid())
+  title             String
+  slug              String           @unique
+  excerpt           String           @default("")
+  content           String           @default("")
+  coverImage        String           @default("")
+  authorId          String?
+  category          String           @default("news")
+  tags              String           @default("")
+  festivalEditionId String?
+  status            PublishStatus    @default(DRAFT)
+  publishedAt       DateTime?
+  scheduledAt       DateTime?
+  seoTitle          String           @default("")
+  seoDescription    String           @default("")
+  ogImage           String           @default("")
+  featured          Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  author            User?            @relation(fields: [authorId], references: [id])
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+}
+
+model Sponsor {
+  id                String       @id @default(cuid())
+  name              String
+  logo              String       @default("")
+  website           String       @default("")
+  description       String       @default("")
+  tier              SponsorTier  @default(OTHER)
+  sortOrder         Int          @default(0)
+  featured          Boolean      @default(false)
+  published         Boolean      @default(true)
+  festivalEditionId String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+}
+
+model GalleryAlbum {
+  id                String    @id @default(cuid())
+  title             String
+  slug              String    @unique
+  description       String    @default("")
+  coverImage        String    @default("")
+  festivalEditionId String?
+  published         Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  festivalEdition   FestivalEdition? @relation(fields: [festivalEditionId], references: [id])
+  images            GalleryImage[]
+}
+
+model GalleryImage {
+  id        String       @id @default(cuid())
+  albumId   String
+  image     String
+  caption   String       @default("")
+  credit    String       @default("")
+  sortOrder Int          @default(0)
+  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+}
+
+model Media {
+  id         String   @id @default(cuid())
+  filename   String
+  url        String
+  type       String
+  size       Int      @default(0)
+  width      Int?
+  height     Int?
+  altText    String   @default("")
+  caption    String   @default("")
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+  uploader   User?    @relation(fields: [uploadedBy], references: [id])
+}
+
+model HomepageHero {
+  id                   String    @id @default(cuid())
+  title                String
+  subtitle             String    @default("")
+  description          String    @default("")
+  backgroundImage      String    @default("")
+  backgroundVideo      String    @default("")
+  primaryButtonLabel   String    @default("")
+  primaryButtonUrl     String    @default("")
+  secondaryButtonLabel String    @default("")
+  secondaryButtonUrl   String    @default("")
+  sortOrder            Int       @default(0)
+  durationSeconds      Int       @default(7)
+  active               Boolean   @default(true)
+  activeFrom           DateTime?
+  activeUntil          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model SiteSetting {
+  id                   String @id @default("default")
+  festivalName         String @default("Indo-German Film Week")
+  festivalTagline      String @default("Stories that connect India and Germany through cinema.")
+  logo                 String @default("")
+  favicon              String @default("")
+  contactEmail         String @default("press@igfw.org")
+  contactPhone         String @default("")
+  address              String @default("")
+  instagram            String @default("")
+  twitter              String @default("")
+  facebook             String @default("")
+  youtube              String @default("")
+  defaultSeoTitle      String @default("Indo-German Film Week")
+  defaultSeoDescription String @default("A festival of Indian and German cinema.")
+  defaultOgImage       String @default("")
+  footerText           String @default("Indo-German Film Week")
+  newsletterUrl        String @default("")
+  ctaLabel             String @default("View Schedule")
+  ctaUrl               String @default("/schedule")
+}
+
+model NavigationItem {
+  id        String      @id @default(cuid())
+  label     String
+  href      String
+  location  NavLocation
+  sortOrder Int         @default(0)
+  published Boolean     @default(true)
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  type      FormType @default(CONTACT)
+  name      String
+  email     String
+  subject   String   @default("")
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String   @default("")
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
