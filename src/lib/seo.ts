@@ -1,11 +1,30 @@
 import type { Metadata } from "next";
 
+function firstUrl(...values: Array<string | undefined>) {
+  for (const value of values) {
+    const trimmed = value?.trim();
+    if (!trimmed) continue;
+    const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      return new URL(href).origin;
+    } catch {
+      continue;
+    }
+  }
+  return "http://localhost:3000";
+}
+
 export function siteUrl() {
-  return process.env.AUTH_URL ?? "http://localhost:3000";
+  return firstUrl(
+    process.env.AUTH_URL,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  );
 }
 
 export function absoluteUrl(path = "/") {
-  return new URL(path, siteUrl()).toString();
+  return new URL(path, `${siteUrl()}/`).toString();
 }
 
 export function pageMetadata({

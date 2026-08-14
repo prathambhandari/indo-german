@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { getSettings } from "@/lib/queries/public";
+import { siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = settings.defaultSeoTitle || settings.festivalName;
   const description = settings.defaultSeoDescription || settings.festivalTagline;
   return {
-    metadataBase: new URL(process.env.AUTH_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: {
       default: title,
       template: `%s · ${settings.festivalName}`,
