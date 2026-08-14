@@ -6,6 +6,8 @@ import { getSettings } from "@/lib/queries/public";
 import { siteUrl } from "@/lib/seo";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],

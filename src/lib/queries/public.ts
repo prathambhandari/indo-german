@@ -2,19 +2,49 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { publicStatusFilter } from "@/lib/publish";
 
+const fallbackSettings = {
+  id: "default",
+  festivalName: "Indo-German Film Week",
+  festivalTagline: "Stories that connect India and Germany through cinema.",
+  logo: "",
+  favicon: "",
+  contactEmail: "press@igfw.org",
+  contactPhone: "",
+  address: "",
+  instagram: "",
+  twitter: "",
+  facebook: "",
+  youtube: "",
+  defaultSeoTitle: "Indo-German Film Week",
+  defaultSeoDescription: "A festival of Indian and German cinema.",
+  defaultOgImage: "",
+  footerText: "Indo-German Film Week",
+  newsletterUrl: "",
+  ctaLabel: "View Schedule",
+  ctaUrl: "/schedule",
+};
+
 export const getSettings = cache(async () => {
-  return (
-    (await prisma.siteSetting.findUnique({ where: { id: "default" } })) ??
-    (await prisma.siteSetting.create({ data: { id: "default" } }))
-  );
+  try {
+    return (
+      (await prisma.siteSetting.findUnique({ where: { id: "default" } })) ??
+      (await prisma.siteSetting.create({ data: { id: "default" } }))
+    );
+  } catch {
+    return fallbackSettings;
+  }
 });
 
 export async function getNavigation(location: "HEADER" | "FOOTER") {
-  const items = await prisma.navigationItem.findMany({
-    where: { location, published: true },
-    orderBy: { sortOrder: "asc" },
-  });
-  if (items.length) return items;
+  try {
+    const items = await prisma.navigationItem.findMany({
+      where: { location, published: true },
+      orderBy: { sortOrder: "asc" },
+    });
+    if (items.length) return items;
+  } catch {
+    // Fall through to the built-in public nav when the database is unavailable at build time.
+  }
   return location === "HEADER"
     ? [
         { id: "home", label: "Home", href: "/" },
